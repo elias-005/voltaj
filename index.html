@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#5c381c" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Voltaj Kasabası — Elektrikçi Simülatörü</title>
+  <link rel="stylesheet" href="style.css?v=11" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP HUD -->
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="brand-bolt">⚡</span>
+        <div>
+          <h1>Voltaj Kasabası</h1>
+          <span class="brand-sub">Elektrikçi, Aile &amp; Hurda Simülatörü</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="Gün, Saat ve Hava Durumu">
+          <span class="stat-icon">📅</span>
+          <span id="hud-day">Gün 1</span>
+          <span class="stat-sep">•</span>
+          <span id="hud-time">08:00</span>
+          <span class="stat-sep">•</span>
+          <span id="hud-weather">☀️ Güneşli</span>
+        </div>
+        <div class="stat-pill money" title="Nakit Para">
+          <span class="stat-icon">₺</span>
+          <span id="hud-money">1.100</span>
+        </div>
+        <div class="stat-pill rep" title="Kasaba İtibarı (0-100)">
+          <span class="stat-icon">⭐</span>
+          <span id="hud-rep">60</span>
+        </div>
+        <div class="stat-pill family" title="Aile Mutluluğu (Elif &amp; Kerem)">
+          <span class="stat-icon">❤️</span>
+          <span id="hud-family">80</span>
+        </div>
+        <div class="stat-pill bag" title="Çantadaki Temel Stoklar">
+          <span class="stat-icon">🧰</span>
+          <span id="hud-bag">3 Sig | 1 Kaçak | 2 Amp | 1 LED</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-fullscreen" class="btn-icon" title="Tam Ekran">⛶</button>
+        <button id="btn-toggle-touch" class="btn-icon" title="Dokunmatik Joystick Aç/Kapat">🎮</button>
+        <button id="btn-toggle-phone-mobile" class="btn btn-primary mobile-phone-toggle" title="Telefonu Aç/Kapat">📱</button>
+        <button id="btn-sound" class="btn-icon" title="Sesi Aç/Kapat">🔊</button>
+        <button id="btn-end-day" class="btn btn-amber">Eve Dön 🏡</button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main-stage">
+      <!-- LEFT: INTERACTIVE TOWN MAP -->
+      <section class="town-panel">
+        <div class="town-toolbar">
+          <div class="town-legend">
+            <span class="legend-item"><i class="dot dot-shop"></i> Dükkanın</span>
+            <span class="legend-item"><i class="dot dot-home"></i> Aile Evin</span>
+            <span class="legend-item"><i class="dot dot-scrap"></i> Hurdacı</span>
+            <span class="legend-item"><i class="dot dot-black"></i> Arka Sokak</span>
+            <span class="legend-item"><i class="dot dot-job"></i> İş Çağrısı</span>
+          </div>
+          <div class="town-hint" id="town-status-text">
+            WASD: Yürü • Shift: Hızlı Koş 🏃 • E: Konuş / Gir / Kedi Sev 🐾
+          </div>
+        </div>
+
+        <div class="town-map-wrapper">
+          <canvas id="town-canvas"></canvas>
+
+          <!-- ANDROID TOUCH CONTROLS (Virtual Joystick + Interact + Jog) -->
+          <div id="touch-controls" class="touch-controls">
+            <div id="touch-joystick" class="touch-joystick">
+              <div id="touch-knob" class="touch-knob"></div>
+            </div>
+            <div class="touch-right-btns">
+              <button id="btn-touch-sprint" class="touch-action-btn sprint-btn">🏃 Hızlı</button>
+              <button id="btn-touch-interact" class="touch-action-btn interact-btn">✋ Etkileşim</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: INTERACTIVE SMARTPHONE ("VoltajPhone") -->
+      <aside class="side-panel phone-dock-panel">
+        <div class="smartphone">
+          <div class="phone-notch">
+            <span id="phone-clock">08:00</span>
+            <div class="phone-speaker"></div>
+            <span>📶 🔋</span>
+          </div>
+
+          <div class="phone-screen">
+            <!-- HOME SCREEN (APP ICONS) -->
+            <div id="phone-home" class="phone-view">
+              <div class="phone-wallpaper-greet">
+                <div class="pw-title">⚡ VoltajPhone</div>
+                <div class="pw-sub" id="phone-day-sub">Gün 1 • Kasaba Ağı</div>
+              </div>
+
+              <!-- Quick Walk-in Customer Alert Banner on Lock/Home Screen -->
+              <div id="walkin-slot"></div>
+
+              <div class="app-grid">
+                <button class="app-icon-btn" data-app="jobs">
+                  <span class="app-badge hidden" id="badge-jobs">0</span>
+                  <div class="app-tile tile-blue">📞</div>
+                  <span class="app-name">İşler</span>
+                </button>
+                <button class="app-icon-btn" data-app="bag">
+                  <div class="app-tile tile-amber">🧰</div>
+                  <span class="app-name">Çanta</span>
+                </button>
+                <button class="app-icon-btn" data-app="gps">
+                  <div class="app-tile tile-green">🗺️</div>
+                  <span class="app-name">Harita</span>
+                </button>
+                <button class="app-icon-btn" data-app="log">
+                  <div class="app-tile tile-slate">📋</div>
+                  <span class="app-name">Günlük</span>
+                </button>
+                <button class="app-icon-btn" data-app="secret">
+                  <span class="app-badge hidden" id="badge-secret">!</span>
+                  <div class="app-tile tile-purple">🕶️</div>
+                  <span class="app-name">Şifreli</span>
+                </button>
+                <button class="app-icon-btn" id="btn-open-shop-quick">
+                  <div class="app-tile tile-red">🏪</div>
+                  <span class="app-name">Dükkan</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- APP VIEW: JOBS -->
+            <div id="phone-app-jobs" class="phone-view hidden">
+              <div class="phone-app-bar">
+                <button class="phone-back-btn">◀ Ana Ekran</button>
+                <strong>📞 İş Çağrıları (<span id="active-jobs-count">0</span>)</strong>
+              </div>
+              <div id="jobs-list" class="jobs-list phone-scroll"></div>
+            </div>
+
+            <!-- APP VIEW: BAG / INVENTORY -->
+            <div id="phone-app-bag" class="phone-view hidden">
+              <div class="phone-app-bar">
+                <button class="phone-back-btn">◀ Ana Ekran</button>
+                <strong>🧰 Çanta &amp; Stok</strong>
+              </div>
+              <div id="bag-summary" class="bag-grid"></div>
+              <button id="btn-bag-to-shop" class="btn btn-primary" style="margin-top:10px; width:100%;">🏪 Malzeme Al (Dükkana Git)</button>
+            </div>
+
+            <!-- APP VIEW: GPS / MAP -->
+            <div id="phone-app-gps" class="phone-view hidden">
+              <div class="phone-app-bar">
+                <button class="phone-back-btn">◀ Ana Ekran</button>
+                <strong>🗺️ Kasaba GPS</strong>
+              </div>
+              <p style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">
+                Bir konuma dokun, haritada GPS oku seni oraya yönlendirsin!
+              </p>
+              <div id="gps-list" class="jobs-list phone-scroll"></div>
+            </div>
+
+            <!-- APP VIEW: EVENT LOG -->
+            <div id="phone-app-log" class="phone-view hidden">
+              <div class="phone-app-bar">
+                <button class="phone-back-btn">◀ Ana Ekran</button>
+                <strong>📋 Günlük Kayıt</strong>
+              </div>
+              <ul id="event-log" class="event-log phone-scroll"></ul>
+            </div>
+
+            <!-- APP VIEW: SECRET / ILLEGAL OFFERS -->
+            <div id="phone-app-secret" class="phone-view hidden">
+              <div class="phone-app-bar">
+                <button class="phone-back-btn">◀ Ana Ekran</button>
+                <strong>🕶️ Şifreli Mesajlar</strong>
+              </div>
+              <div id="secret-app-body" class="phone-scroll"></div>
+            </div>
+          </div>
+
+          <div class="phone-home-bar" id="phone-home-bar" title="Ana Ekrana Dön"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL: NPC DIALOGUE -->
+  <div id="modal-dialogue" class="modal hidden">
+    <div class="modal-card dialogue-card">
+      <div class="dialogue-top">
+        <div id="dlg-avatar" class="npc-avatar">👩🏻</div>
+        <div class="dlg-meta">
+          <h2 id="dlg-house-name">Papatya Villası</h2>
+          <p id="dlg-npc-name" class="npc-title">Ayşe Hanım • <span id="dlg-npc-trait">Dikkatli Müşteri</span></p>
+        </div>
+        <button class="modal-close" data-close="modal-dialogue">✕</button>
+      </div>
+      <div class="dialogue-bubble" id="dlg-text"></div>
+      <div class="dialogue-info" id="dlg-info"></div>
+      <div class="modal-footer" id="dlg-actions"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: FUSE BOX & RCD REPAIR MINIGAME -->
+  <div id="modal-repair" class="modal hidden">
+    <div class="modal-card repair-card">
+      <div class="repair-header">
+        <div>
+          <h2 id="repair-title">⚡ Sigorta Kutusu Onarımı</h2>
+          <p id="repair-subtitle" class="repair-sub"></p>
+        </div>
+        <button id="btn-abort-repair" class="btn btn-ghost">İşi Bırak</button>
+      </div>
+
+      <!-- EDUCATIONAL LIVE COACH BANNER -->
+      <div class="edu-banner" id="repair-edu-banner">
+        <span class="edu-icon">🎓</span>
+        <div class="edu-text">
+          <strong id="repair-edu-title">Eğitim Rehberi:</strong>
+          <span id="repair-edu-desc">Başlamak için sigorta kutusunun kapağına tıklayarak aç.</span>
+        </div>
+      </div>
+
+      <div class="repair-workspace">
+        <!-- LEFT: FUSE BOX PANEL -->
+        <div class="fusebox-stage">
+          <div id="fusebox-container" class="fusebox-container"></div>
+        </div>
+
+        <!-- RIGHT: MULTIMETER + CHECKLIST -->
+        <div class="repair-sidebar">
+          <div class="multimeter-device" id="multimeter-ui">
+            <div class="mm-brand">VOLT-PRO 3000 • AC/RCD</div>
+            <div class="mm-screen">
+              <div class="mm-mode" id="mm-mode">AC VOLT</div>
+              <div class="mm-value" id="mm-value">---.- V</div>
+              <div class="mm-status" id="mm-status">Prob dokundurun</div>
+            </div>
+            <div class="mm-leds">
+              <span class="mm-led" id="mm-led-ok"></span>
+              <span class="mm-led-label">220V OK</span>
+              <span class="mm-led" id="mm-led-fault"></span>
+              <span class="mm-led-label">ARIZA</span>
+            </div>
+          </div>
+
+          <div class="repair-checklist">
+            <h3>📋 Adım Adım Onarım</h3>
+            <ul id="repair-steps">
+              <li id="step-lid">1. Sigorta kutusu kapağını aç</li>
+              <li id="step-measure">2. Multimetre veya TEST butonu ile arızayı tespit et</li>
+              <li id="step-poweroff">3. Ana şalteri kapat (Güvenlik!)</li>
+              <li id="step-remove">4. Tornavidayla cıvataları gevşet, kabloları ve arızalı parçayı çıkar</li>
+              <li id="step-strip">5. Pense (✂️) ile yanık/oksitli kablo uçlarını soyup yenile</li>
+              <li id="step-install">6. Yeni parçayı tak, kabloları bağla ve cıvataları sık</li>
+              <li id="step-poweron">7. Ana şalteri aç ve enerjiyi ver</li>
+            </ul>
+          </div>
+
+          <div class="repair-alert hidden" id="repair-alert"></div>
+
+          <button id="btn-finish-repair" class="btn btn-green btn-large" disabled>
+            Onarımı Tamamla &amp; Fatura Kes →
+          </button>
+        </div>
+      </div>
+
+      <!-- BOTTOM TOOL DOCK -->
+      <div class="tool-dock">
+        <button class="tool-btn active" data-tool="hand" id="tool-hand">
+          <span class="tool-icon">✋</span>
+          <span class="tool-name">El</span>
+          <span class="tool-desc">Kapak, şalter, kablo</span>
+        </button>
+        <button class="tool-btn" data-tool="multimeter" id="tool-multimeter">
+          <span class="tool-icon">📟</span>
+          <span class="tool-name">Multimetre</span>
+          <span class="tool-desc">220V voltaj ölç</span>
+        </button>
+        <button class="tool-btn" data-tool="screwdriver" id="tool-screwdriver">
+          <span class="tool-icon">🪛</span>
+          <span class="tool-name">Tornavida</span>
+          <span class="tool-desc">Cıvata gevşet / sık</span>
+        </button>
+        <button class="tool-btn" data-tool="pliers" id="tool-pliers">
+          <span class="tool-icon">✂️</span>
+          <span class="tool-name">Pense</span>
+          <span class="tool-desc">Kablo ucunu soy</span>
+        </button>
+        <div class="tool-divider"></div>
+        <button class="tool-btn bag-tool" data-tool="install-std" id="tool-install-std">
+          <span class="tool-icon">🔋</span>
+          <span class="tool-name">Orijinal Sigorta</span>
+          <span class="tool-desc" id="dock-std-count">Stok: 0</span>
+        </button>
+        <button class="tool-btn bag-tool" data-tool="install-rcd" id="tool-install-rcd">
+          <span class="tool-icon">🛡️</span>
+          <span class="tool-name">Kaçak Akım</span>
+          <span class="tool-desc" id="dock-rcd-count">Stok: 0</span>
+        </button>
+        <button class="tool-btn bag-tool shady" data-tool="install-black" id="tool-install-black">
+          <span class="tool-icon">☠️</span>
+          <span class="tool-name">Karaborsa</span>
+          <span class="tool-desc" id="dock-black-count">Stok: 0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ROOM JOBS (BULB REPLACEMENT & DRYWALL LED STRIP) -->
+  <div id="modal-roomjob" class="modal hidden">
+    <div class="modal-card repair-card">
+      <div class="repair-header">
+        <div>
+          <h2 id="roomjob-title">💡 Ev İçi Elektrik İşi</h2>
+          <p id="roomjob-subtitle" class="repair-sub"></p>
+        </div>
+        <button id="btn-abort-roomjob" class="btn btn-ghost">İşi Bırak</button>
+      </div>
+
+      <div class="edu-banner" id="roomjob-edu-banner">
+        <span class="edu-icon">🎓</span>
+        <div class="edu-text">
+          <strong id="roomjob-edu-title">Eğitim Rehberi:</strong>
+          <span id="roomjob-edu-desc"></span>
+        </div>
+      </div>
+
+      <div id="roomjob-workspace" class="roomjob-workspace"></div>
+
+      <div class="repair-alert hidden" id="roomjob-alert"></div>
+
+      <div class="tool-dock" id="roomjob-dock"></div>
+
+      <div class="modal-footer">
+        <button id="btn-finish-roomjob" class="btn btn-green btn-large" disabled>
+          İşi Tamamla &amp; Fatura Kes →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHOP WORKBENCH (3'LÜ PRİZ & UZATMA KABLOSU YAPIMI) -->
+  <div id="modal-workbench" class="modal hidden">
+    <div class="modal-card repair-card">
+      <div class="repair-header">
+        <div>
+          <h2 id="wb-title">🔌 Dükkan Tezgahı — Sıfırdan 3'lü Priz &amp; Uzatma Kablosu</h2>
+          <p id="wb-subtitle" class="repair-sub"></p>
+        </div>
+        <button id="btn-abort-wb" class="btn btn-ghost">İptal</button>
+      </div>
+
+      <div class="edu-banner">
+        <span class="edu-icon">🎓</span>
+        <div class="edu-text">
+          <strong id="wb-edu-title">Tezgah Rehberi:</strong>
+          <span id="wb-edu-desc"></span>
+        </div>
+      </div>
+
+      <div id="wb-workspace"></div>
+
+      <div class="repair-alert hidden" id="wb-alert"></div>
+
+      <div class="tool-dock" id="wb-dock"></div>
+
+      <div class="modal-footer">
+        <button id="btn-finish-wb" class="btn btn-green btn-large" disabled>
+          Uzatma Kablosunu Müşteriye Teslim Et →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: WANDERING NPC CHAT -->
+  <div id="modal-npc-chat" class="modal hidden">
+    <div class="modal-card dialogue-card">
+      <div class="dialogue-top">
+        <div id="chat-avatar" class="npc-avatar">👨🏻‍🦳</div>
+        <div class="dlg-meta">
+          <h2 id="chat-npc-name">Kahveci Cemal</h2>
+          <p class="npc-title">Kasaba Sakini • Sohbet</p>
+        </div>
+        <button class="modal-close" data-close="modal-npc-chat">✕</button>
+      </div>
+      <div class="dialogue-bubble" id="chat-text"></div>
+      <div class="billing-options" id="chat-options"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ILLEGAL METER BYPASS (KAÇAK ELEKTRİK BAĞLAMA) -->
+  <div id="modal-illegal" class="modal hidden">
+    <div class="modal-card repair-card">
+      <div class="repair-header">
+        <div>
+          <h2 id="ill-title">🕶️ Kaçak Elektrik Hattı — Sayaç Bypass</h2>
+          <p id="ill-subtitle" class="repair-sub"></p>
+        </div>
+        <button id="btn-abort-ill" class="btn btn-ghost">Vazgeç &amp; Dürüst Kal</button>
+      </div>
+
+      <div class="edu-banner" style="border-color:rgba(168,85,247,0.6);">
+        <span class="edu-icon">⚠️</span>
+        <div class="edu-text">
+          <strong id="ill-edu-title" style="color:#d8b4fe;">Kaçak Hat Uyarısı:</strong>
+          <span id="ill-edu-desc">Yüksek kazançlı ama yasa dışı işlem! Yakalanırsan ağır TEDAŞ cezası ve itibar kaybı yaşarsın.</span>
+        </div>
+      </div>
+
+      <div id="ill-workspace"></div>
+
+      <div class="repair-alert hidden" id="ill-alert"></div>
+
+      <div class="tool-dock" id="ill-dock"></div>
+
+      <div class="modal-footer">
+        <button id="btn-finish-ill" class="btn btn-purple btn-large" disabled>
+          Kaçak Hattı Tamamla &amp; Elden Nakit Al 💵
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FAMILY VISIT (NOON WIFE / SON) -->
+  <div id="modal-family" class="modal hidden">
+    <div class="modal-card family-card">
+      <div class="dialogue-top">
+        <div id="fam-avatar" class="npc-avatar family-av">👩🏻</div>
+        <div class="dlg-meta">
+          <h2 id="fam-title">❤️ Dükkana Ziyaretçi Geldi!</h2>
+          <p id="fam-sub" class="npc-title"></p>
+        </div>
+      </div>
+      <div class="dialogue-bubble family-bubble" id="fam-text"></div>
+      <div class="billing-options" id="fam-actions"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: BILLING & SCAM CHOICE -->
+  <div id="modal-billing" class="modal hidden">
+    <div class="modal-card billing-card">
+      <div class="modal-header">
+        <h2>🧾 İş Tamamlandı — Fatura Kes</h2>
+      </div>
+      <div id="billing-summary" class="billing-summary"></div>
+      <div class="billing-options" id="billing-options"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ELECTRICIAN SHOP -->
+  <div id="modal-shop" class="modal hidden">
+    <div class="modal-card shop-card">
+      <div class="modal-header">
+        <h2>🏪 Elektrikçi Dükkanın — Tezgah &amp; Malzeme Deposu</h2>
+        <button class="modal-close" data-close="modal-shop">✕</button>
+      </div>
+      <div id="shop-walkin-area"></div>
+      <p class="modal-desc">
+        Sigorta, Kaçak Akım Rölesi (30mA), LED Ampul ve Alçıpan LED Setlerini buradan tedarik edebilirsin.
+      </p>
+      <div id="shop-items" class="shop-grid"></div>
+      <div class="modal-footer">
+        <span class="shop-balance">Mevcut Nakit: <strong id="shop-money">₺1.100</strong></span>
+        <button class="btn btn-primary" data-close="modal-shop">Kasabaya Dön</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SCRAPYARD -->
+  <div id="modal-scrap" class="modal hidden">
+    <div class="modal-card scrap-card">
+      <div class="modal-header">
+        <h2>♻️ Hurdacı Osman — Bakır &amp; Hurda Alımı</h2>
+        <button class="modal-close" data-close="modal-scrap">✕</button>
+      </div>
+      <div class="scrap-npc-bar">
+        <div class="npc-avatar">🧔🏽</div>
+        <div>
+          <strong>Hurdacı Osman:</strong>
+          <p id="scrap-quote">"Getir yanık sigortaları usta, içindeki bakır bugün iyi para ediyor!"</p>
+        </div>
+      </div>
+      <div id="scrap-body" class="scrap-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-scrap">Çık</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BLACK MARKET -->
+  <div id="modal-blackmarket" class="modal hidden">
+    <div class="modal-card black-card">
+      <div class="modal-header">
+        <h2>🕶️ Arka Sokak — Karaborsa Tezgahı</h2>
+        <button class="modal-close" data-close="modal-blackmarket">✕</button>
+      </div>
+      <div class="scrap-npc-bar shady-bar">
+        <div class="npc-avatar">🕵🏻</div>
+        <div>
+          <strong>Karanlık Kemal:</strong>
+          <p>"Dışından sıfır gibi durur, fiyatı üçte biri. Ama dikkatli müşteriye takarsan başın ağrır..."</p>
+        </div>
+      </div>
+      <div id="black-items" class="shop-grid"></div>
+      <div class="modal-footer">
+        <span class="shop-balance">Mevcut Nakit: <strong id="black-money">₺1.100</strong></span>
+        <button class="btn btn-primary" data-close="modal-blackmarket">Sessizce Ayrıl</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EVENING RETURN HOME + DAY END SUMMARY -->
+  <div id="modal-dayend" class="modal hidden">
+    <div class="modal-card dayend-card">
+      <div class="modal-header">
+        <h2 id="dayend-title">🏡 Akşam Eve Dönüş — Gün 1 Sonu</h2>
+      </div>
+      <div id="dayend-family-scene" class="family-evening-scene"></div>
+      <div id="dayend-body" class="dayend-body"></div>
+      <div class="modal-footer">
+        <button id="btn-next-day" class="btn btn-green btn-large">Sabaha Uyan &amp; Yeni Güne Başla ☀️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="audio.js?v=10"></script>
+  <script src="data.js?v=10"></script>
+  <script src="fusebox.js?v=10"></script>
+  <script src="roomjobs.js?v=10"></script>
+  <script src="workbench.js?v=10"></script>
+  <script src="towncanvas.js?v=10"></script>
+  <script src="game.js?v=10"></script>
+</body>
+</html>

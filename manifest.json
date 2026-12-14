@@ -1,0 +1,9 @@
+{
+  "name": "Voltaj Kasabası — Elektrikçi Simülatörü",
+  "short_name": "Voltaj Kasabası",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#3b2414",
+  "theme_color": "#5c381c"
+}
